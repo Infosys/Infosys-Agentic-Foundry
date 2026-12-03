@@ -1,5 +1,109 @@
 # Release Notes
 
+## Version 1.10.3 - December 3, 2026
+
+### Features
+
+* **Agent OS & Skill Agent**
+New Skill Agent type for very large knowledge and tool collections — each skill is a simple SKILL.md file, and the agent automatically matches the most relevant skills to each request.
+Built-in human-approval rules pause sensitive actions for sign-off while routine read-only actions run automatically.
+Skill verifier, smarter skill matching (matched skills shown during a run), and improved coordination when several agents work together.
+Multiple execution modes (step-by-step, parallel, split-and-combine, iterative refinement, or agreement across attempts) with automatic mode selection and an optional plan-and-approve step.
+Cross-department skill sharing with full access control.
+
+* **Hook System with Automated Safety Checks**
+Lifecycle hooks that run automatically at key points — before and after tool calls, before replies, after the model generates a response, and at agent start, end, and error.
+Hook Repository for uploading, managing, testing, and reusing hooks with ready-made templates; every uploaded hook is automatically scanned for unsafe code before it can run.
+Before-action hooks block dangerous commands and unauthorized access; after-action hooks log activity for auditing; before-reply hooks redact personal data (PII) such as phone and card numbers.
+Hooks keep applying across multi-agent workflows, alongside the execution sandbox and RBAC policies.
+
+* **Agent Scheduler**
+Agents run automatically on a repeating schedule, with simple presets (every minute up to yearly) or a raw cron expression, and a preview of the next few run times before saving.
+
+* **Single Sign-On: Keycloak & Microsoft Azure AD (MSAL)**
+Users sign in once with their organization account; Microsoft sign-in is the default.
+Email notifications on SSO registration and approval. Microsoft users not yet registered in a department are pending approval with chat-only access while their access is set up.
+
+* **Department Switcher**
+Users belonging to more than one department can switch their active department without signing out.
+
+* **Multi-Role Support & Role Switching**
+Users can hold multiple roles and switch their active role during a session, with an audit trail of role changes. Admins and SuperAdmins can grant or revoke several roles for a user in a single update, and promote or demote SuperAdmins.
+
+* **Responsible AI Guardrails**
+Every agent request and response is checked for unsafe content and PII, applied consistently across all agents through the shared LiteLLM proxy layer, with a clear status and reason whenever content is blocked or modified.
+Per-agent guardrail selection, plus an admin setting for the default guardrail level applied to all other model calls.
+
+* **Model Gateway Support**
+Agent LLM calls can be routed through a single, configurable model gateway URL, with optional forwarding of the signed-in user's token so the gateway can authorize and attribute each call. Works across all agent frameworks — LangGraph, Google ADK, and pure Python.
+
+* **Additional Model Support**
+More Azure-hosted language models for additional model choices, and Claude as a supported model option with built-in cost settings.
+
+* **Message Queue for All Agent Types**
+Background and batch request processing via the Kafka message queue extended from React agents to all agent types, with Azure Service Bus as an option alongside Kafka.
+
+* **End-to-End Request Tracking (LLM Tracker)**
+New LLM Tracker dashboard showing each request end to end, with a unique ID that follows the request through the whole process.
+Every model call is recorded with token counts, response time, model name, status, and error details, across all agent types, with role-based access control over what each user can see.
+
+* **Model Cost & Token Usage Reporting**
+Admin panel to set the cost per model, cost and token-usage dashboards in the Admin and SuperAdmin panels with downloadable reports, and warnings for models with no cost set.
+
+* **Granular Sharing & Conversion Permissions**
+Six new permission switches: export tools, export servers, import tools, import servers, import agents, and convert to MCP.
+
+* **Knowledge Base File Handling**
+Support for uploading Excel, CSV, and PowerPoint files with adjustable row limits and timeouts.
+Updated allowed file types — removed the legacy Word (.doc) format and added common image formats (JPG, PNG).
+Automatic duplicate handling: re-uploading the same file is skipped, and a changed file with the same name replaces the old version.
+
+* **Chat File Uploads**
+File Conflict dialog when uploading a file that already exists — overwrite, save to the default folder, or keep it separate in a custom folder — with clear reporting of which files conflicted on multi-file uploads.
+
+* **Azure Key Vault Integration**
+Automatic loading of Azure Key Vault secrets into the platform environment at startup, including the knowledge-base server's database password, with managed-identity authentication.
+
+* **Telemetry & Observability**
+Detailed activity logs across more of the system (model server, knowledge-base server, telemetry layer, blob sync, file manager) with full error detail in every environment.
+Azure Monitor added as a destination for performance and health data.
+
+### Enhancements
+
+* **SuperAdmin User Management**
+Per-department access control, a single cross-department user list with an "All" departments option and paginated search, the department name on each user card, and SuperAdmin promote/demote from the role dropdown.
+
+* **Department Setup & Roles**
+Default roles with ready-to-use permissions for every new department, and an admin toggle controlling whether tool files can be created within a department.
+
+* **Security Hardening**
+CORS restricted to an environment-driven allowlist of approved frontend URLs (the open wildcard is only used outside production); authentication required on all API requests; tool code restricted from accessing internal IAF files; corporate certificate support for secure connections to internal MCP servers, the model server, and the knowledge base; notification emails sent over an encrypted connection; issues flagged by security scanning resolved.
+
+* **Async Long-Running Requests**
+Asynchronous agent onboarding and inference with status polling, so long-running requests no longer hit HTTP timeouts.
+
+* **Deployment & Configuration**
+Option to create database tables automatically when the server starts, and CI/CD pipeline template files for automated build and deployment.
+
+* **Other**
+Ability to exclude specific administrator email addresses from notification emails; SQLite file names with dots or hyphens handled automatically; clean cancellation of interrupted tool calls for Google ADK and hybrid agents; paginated search for access keys and registration requests; administrators can delete any access key in their department without requiring the original creator.
+
+### Bug Fixes
+
+* Fixed a SQL injection vulnerability in the data connector.
+* Fixed the canvas view for hybrid agents and improved Google ADK canvas error handling; the Google ADK critic now terminates as expected.
+* Removed a duplicate final message in meta-agent execution steps; fixed Meta and Planner Meta agent saving so bound agent selections persist; fixed validation pattern add/remove persistence.
+* Fixed workflow execution steps not appearing in chat (including streaming mode), workflow deletion and cross-department sharing, and workflow chat failures caused by missing workflow run/steps tables and incorrect history routing.
+* Fixed tool and agent verifier behavior on the chat page.
+* Fixed copying of very long tool code, multi-file chat uploads, and infinite scroll on the resource dashboard.
+* Fixed vault error toasts and secret-group refresh after adding or deleting secrets.
+* Fixed MCP server onboarding (UnicodeDecodeError), added a clear "Server unreachable" message when a remote MCP server fails to connect, and fixed decoding of Base64-encoded MCP execution code.
+* Fixed Azure Speech-to-Text audio conversion and request formatting.
+* Fixed tool versioning migration so existing tools keep their version history during the upgrade.
+* Fixed case-sensitive email handling so sign-in works regardless of capitalization.
+* Fixed conversation context being lost after several messages, so agents keep context in longer conversations.
+* Fixed LLM-as-Judge error responses not rendering correctly while streaming is in progress.
+
 ## Version 1.9.0 - May 8, 2026
 
 ### Features

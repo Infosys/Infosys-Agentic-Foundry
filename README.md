@@ -1,32 +1,40 @@
 <div align="center">
 
-# 🚀 Infosys Agentic Foundry (IAF)
+# 🚀 Infosys Agentic Foundry (IAF) Suite
 
-### Enterprise-Grade AI Agent Operating System
+### Enterprise-Grade AI Agent Operating System Suite
 
-[![Version](https://img.shields.io/badge/Version-1.9.0-blue?style=for-the-badge)](release_notes.md)
-[![License](https://img.shields.io/badge/License-Apache%202.0-green?style=for-the-badge)](LICENSE)
+[![IAF Core Version](https://img.shields.io/badge/IAF%20Core-1.10.3-blue?style=for-the-badge)](IAF_Core_release_notes.md)
+[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Infosys%20Topaz-orange?style=for-the-badge)](#)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](#)
 
 **Your Foundation to Create Enterprise Agentic Platforms and Agents**
 
-[📖 Documentation](https://Infosys.github.io/Infosys-Agentic-Foundry/) · [🚀 Quick Start](#-quick-start) · [🏗️ Architecture](#%EF%B8%8F-platform-architecture) · [📋 Features](#-key-capabilities) · [📝 Release Notes](release_notes.md)
+[📖 Documentation](https://Infosys.github.io/Infosys-Agentic-Foundry/) · [🚀 Quick Start](#-quick-start) · [🏗️ Architecture](#%EF%B8%8F-platform-architecture) · [📋 Features](#-key-capabilities) · [📝 Release Notes](IAF_Core_release_notes.md)
 
 </div>
 
 ---
 
-## 🌟 What is Infosys Agentic Foundry?
+## 🌟 What is the IAF Suite?
 
-**Infosys Agentic Foundry (IAF)** is a comprehensive, open-source framework designed to empower developers to **create, configure, and deploy** customizable AI agents with minimal coding effort. It serves as a complete AI Agent Operating System — providing everything from visual agent design to production-grade deployment across multiple cloud providers.
+**Infosys Agentic Foundry (IAF) Suite** is a comprehensive, open-source umbrella of products designed to empower developers to **create, configure, and deploy** customizable AI agents with minimal coding effort. It serves as a complete AI Agent Operating System — providing everything from visual agent design to production-grade deployment across multiple cloud providers.
+
+The suite brings the following components under the IAF umbrella:
+
+| Component | Version | Repository | Description |
+|-----------|---------|------------|-------------|
+| **IAF Core** | 1.10.3 | `Infosys-Agentic-Foundry-Backend` + `Infosys-Agentic-Foundry-Frontend` | The core platform — FastAPI backend, React frontend, agent workers, and knowledge base services |
+| **IAF Agent OS (Topaz AgentOS)** | 1.1.0 | `Topaz_AgentOS` | Skill-based agent execution platform — multi-tenant, LLM-agnostic harness with skill routing, memory, approval gates, and sandboxed tool execution |
+| **IAF LiteLLM Server** | 1.0.0 | `IAF-Litellm-Server` | Unified multi-LLM gateway — FastAPI server built on the LiteLLM SDK that powers inference across the suite |
 
 The platform supports the full agent lifecycle:
 
 - **Design Time** — Create, configure, and perfect AI agents with visual builders, 8 templates, workflow orchestration, and evaluation frameworks
 - **Runtime** — Execute agents at scale with multi-LLM gateway, Kafka message queues, hyper-scale storage, and full observability
 
-> IAF is successfully deployed on **Azure Kubernetes Service (AKS)**, **AWS**, and **GCP**, ensuring enterprise-grade scalability and reliability.
+> The IAF Suite is successfully deployed on **Azure Kubernetes Service (AKS)**, **AWS**, and **GCP**, ensuring enterprise-grade scalability and reliability.
 
 ---
 
@@ -48,7 +56,7 @@ The platform supports the full agent lifecycle:
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│                    INFOSYS AGENTIC FOUNDRY (IAF) PLATFORM ARCHITECTURE                │
+│                    INFOSYS AGENTIC FOUNDRY (IAF) SUITE PLATFORM ARCHITECTURE            │
 ├───────────────────────────────────────────────────────────────────────────────────────┤
 │  ┌─────────────────────────────────────────────────────────────────────────────────┐  │
 │  │  Layer 0: EXPERIENCE — Agent Studio │ Chat UI │ MCP Console │ Ambient Inbox     │  │
@@ -208,16 +216,17 @@ IAF supports multiple deployment options:
 ## 🗂️ Repository Structure
 
 ```
-Infosys-Agentic-Foundry/
-├── Infosys-Agentic-Foundry-Backend/    # FastAPI backend (Port 8080)
+Infosys-Agentic-Foundry/                # IAF Suite
+├── Infosys-Agentic-Foundry-Backend/    # IAF Core — FastAPI backend (Port 8080)
 │   ├── src/                            # Core source code
 │   ├── agent_worker/                   # Kafka agent worker
 │   ├── tool_worker/                    # Kafka tool worker
 │   ├── knowledgebase_server/           # Knowledge base service
 │   └── Export_Agent/                   # Agent export module
-├── Infosys-Agentic-Foundry-Frontend/   # React frontend (Port 3000)
+├── Infosys-Agentic-Foundry-Frontend/   # IAF Core — React frontend (Port 3000)
 │   └── src/                            # React components & pages
-├── IAF-Litellm-Server/                 # LiteLLM proxy server
+├── IAF-Litellm-Server/                 # IAF LiteLLM Server — multi-LLM gateway
+├── Topaz_AgentOS/                      # IAF Agent OS — skill-based agent execution platform
 ├── docs/                               # MkDocs documentation
 ├── manifest_file/                      # Kubernetes manifests
 └── site/                               # Built documentation site
@@ -261,14 +270,18 @@ We welcome contributions! Please see our contribution guidelines and ensure your
 
 ## 📄 License
 
-This project is licensed under the [Apache License 2.0](LICENSE).
+This project is licensed under the [MIT License](LICENSE).
 
 ---
 
 <div align="center">
 
-**Infosys Agentic Foundry (IAF)** — Part of **Infosys Topaz**
+**Infosys Agentic Foundry (IAF) Suite** — Part of **Infosys Topaz**
 
-Enterprise-Grade AI Agent Operating System • V1.9.0 • May 2026
+Enterprise-Grade AI Agent Operating System Suite • IAF Core V1.10.3
 
 </div>
+
+---
+
+# © 2024-25 Infosys Limited, Bangalore, India. All Rights Reserved. Infosys believes the information in this document is accurate as of its publication date; such information is subject to change without notice. Infosys acknowledges the proprietary rights of other companies to the trademarks, product names and such other intellectual property rights mentioned in this document. Except as expressly permitted, neither this documentation nor any part of it may be reproduced, stored in a retrieval system, or transmitted in any form or by any means, electronic, mechanical, printing, photocopying, recording or otherwise, without the prior permission of Infosys Limited and/or any named intellectual property rights holders under this document.
