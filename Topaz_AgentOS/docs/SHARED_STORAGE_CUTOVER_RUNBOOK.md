@@ -62,10 +62,18 @@ tar czf /backup/enterprise_root_$(date +%F).tgz -C "$HARNESS" enterprise_root
 4. Mount `/mnt/shared/enterprise_root` on **every** app server (and on the kernel worker host if
    `AGENTOS_KERNEL_BACKEND=remote`).
 
-**Pre-cutover FS check (important):** the JSONL append writers use an `O_CREAT|O_EXCL` `.lock`
-sidecar (`iaf_agent_skills/file_lock.py`), not `fcntl.flock`. That is portable on modern
-NFSv4.1 / EFS / Azure Files. Confirm your chosen FS honors `O_EXCL` atomic create + that a test
-`cat`/`grep` of a `.md` file works from two mounts before going live.
+**Pre-cutover FS check (important):** the JSONL append writers take an OS file lock
+(`fcntl.flock` on Linux) on a `.lock` sidecar (`iaf_agent_skills/file_lock.py`). Linux passes
+`flock` on an NFS mount to the server, unless an NFS version 3 mount uses `nolock` or
+`local_lock=flock|all`. NFS version 3 also needs `rpc.statd` running, or locking fails with
+`No locks available`.
+On an SMB mount, such as Azure Files over SMB, it does so only from Linux 5.5 on, and not when the
+mount uses `nobrl`. With one of those options, two app servers can both take the lock and neither
+gets an error.
+Before going live, confirm that a lock taken from one app server blocks the other
+(`flock <file> sleep 30` on the first, `flock -n <file> true` must fail on the second), and that a
+test `cat`/`grep` of a `.md` file works from two mounts. Leave the `.lock` files in place while the
+app runs, and run every process that uses the folder as the same user.
 
 ---
 

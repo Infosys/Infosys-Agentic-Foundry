@@ -34,43 +34,51 @@ import yaml
 try:
     from iaf_agent_skills.file_lock import portable_lock
 except ImportError:
-    # Inline fallback so this module works standalone (e.g. in tests)
+    # Inline fallback so this module works standalone (e.g. in tests).
+    # Must take the same kind of lock as iaf_agent_skills/file_lock.py.
     import time as _time
     from contextlib import contextmanager as _contextmanager
 
-    _STALE = 30
+    try:
+        import fcntl as _fcntl
+    except ImportError:  # Windows
+        _fcntl = None
+        import msvcrt as _msvcrt
+
+    def _try_lock(fd: int) -> bool:
+        try:
+            if _fcntl is not None:
+                _fcntl.flock(fd, _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+            else:
+                _msvcrt.locking(fd, _msvcrt.LK_NBLCK, 1)
+            return True
+        except (BlockingIOError, PermissionError):
+            return False
+
+    def _unlock(fd: int) -> None:
+        if _fcntl is not None:
+            _fcntl.flock(fd, _fcntl.LOCK_UN)
+        else:
+            _msvcrt.locking(fd, _msvcrt.LK_UNLCK, 1)
 
     @_contextmanager
     def portable_lock(path, timeout=10):
-        lock_path = pathlib.Path(str(path) + ".lock")
         deadline = _time.monotonic() + timeout
         wait = 0.02
-        acquired = False
-        while _time.monotonic() < deadline:
-            try:
-                fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-                os.write(fd, str(os.getpid()).encode())
-                os.close(fd)
-                acquired = True
-                break
-            except FileExistsError:
-                try:
-                    if _time.monotonic() - lock_path.stat().st_mtime > _STALE:
-                        lock_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
-                _time.sleep(wait)
-                wait = min(wait * 2, 0.20)
-        if not acquired:
-            raise TimeoutError(f"portable_lock timeout: {path}")
+        fd = os.open(str(path) + ".lock", os.O_CREAT | os.O_RDWR, 0o666)
         try:
-            yield
-        finally:
+            while not _try_lock(fd):
+                remaining = deadline - _time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f"portable_lock timeout: {path}")
+                _time.sleep(min(wait, remaining))
+                wait = min(wait * 2, 0.20)
             try:
-                lock_path.unlink(missing_ok=True)
-            except OSError:
-                pass
-
+                yield
+            finally:
+                _unlock(fd)
+        finally:
+            os.close(fd)
 
 
 def atomic_write_text(path, content: str, encoding: str = "utf-8") -> None:

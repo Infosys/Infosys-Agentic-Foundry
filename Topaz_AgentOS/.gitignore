@@ -141,6 +141,9 @@ R2R_demo/
 .llm_active_provider
 .otappsec/
 *.yaml.lock
+*.json.lock
+*.jsonl.lock
+*.jsonl.tmp.lock
 new_agent_os/
 docs/vm_changes_code/
 
