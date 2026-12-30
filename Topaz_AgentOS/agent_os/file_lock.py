@@ -1,14 +1,17 @@
 """
 Portable file locking — works on Windows, Linux, and Mac.
 
-Uses a .lock sidecar file with os.O_CREAT | os.O_EXCL, which is atomic
-on all platforms. Replaces fcntl.flock (Unix-only) throughout the codebase.
+Takes an exclusive operating-system lock on a `.lock` sidecar file:
+fcntl.flock on Linux and Mac, msvcrt.locking on Windows.
 
 Design:
-- The .lock file contains the owner's PID
-- Stale detection: check if the owning PID is still alive (not time-based)
-- Multiple processes trying to delete a stale lock simultaneously are safe:
-  O_CREAT | O_EXCL is the final guard — only one process wins the create
+- The operating system owns the lock, so it is released as soon as the holder
+  exits or crashes. There is no stale lock to detect and no PID to check.
+- What is inside the .lock file does not matter. An empty file, or one left
+  behind by a crash or by an older version, is simply locked again.
+- The .lock file stays on disk after release. Do not delete it while anything
+  may be using it: a process holding the old file and a process locking a new
+  one would both be let in.
 - Exponential backoff reduces CPU spin under high contention
 
 Usage:
@@ -21,36 +24,39 @@ Usage:
 """
 
 import os
-import sys
-import time
 import pathlib
-import logging
+import time
 from contextlib import contextmanager
 
-logger = logging.getLogger(__name__)
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+    import msvcrt
 
 _DEFAULT_TIMEOUT = 10    # seconds before raising TimeoutError
 _INITIAL_WAIT    = 0.02  # 20ms starting retry interval
 _MAX_WAIT        = 0.20  # 200ms max retry interval (exponential backoff cap)
 
 
-def _is_pid_alive(pid: int) -> bool:
-    """Return True if the process with this PID is still running."""
+def _try_lock(fd: int) -> bool:
+    """Try to lock the open file without waiting. False if someone else holds it."""
     try:
-        os.kill(pid, 0)  # signal 0 = existence check only, no actual signal sent
+        if fcntl is not None:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        else:
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
         return True
-    except PermissionError:
-        return True  # process exists, we just can't signal it
-    except (ProcessLookupError, OSError):
-        return False  # process does not exist
+    except (BlockingIOError, PermissionError):
+        return False
 
 
-def _read_lock_pid(lock_path: pathlib.Path) -> int | None:
-    """Read the PID written into the lock file. Returns None on any error."""
-    try:
-        return int(lock_path.read_text().strip())
-    except (OSError, ValueError):
-        return None
+def _unlock(fd: int) -> None:
+    """Release the lock taken by _try_lock."""
+    if fcntl is not None:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    else:
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
 
 
 @contextmanager
@@ -60,51 +66,31 @@ def portable_lock(path, timeout: float = _DEFAULT_TIMEOUT):
     Releases automatically on exit (even on exception or KeyboardInterrupt).
 
     Behaviour:
-    - Creates `path.lock` atomically (O_CREAT | O_EXCL)
-    - Writes own PID into the lock file
-    - If lock already exists: checks whether the owning PID is still alive
-        - Alive  → wait and retry (exponential backoff: 20ms → 40ms → … → 200ms)
-        - Dead   → delete stale lock and retry (safe: O_CREAT | O_EXCL is still the guard)
+    - Opens `path.lock`, creating it if needed, and locks it
+    - If someone else holds the lock: waits and retries
+      (exponential backoff: 20ms → 40ms → … → 200ms)
     - Raises TimeoutError after `timeout` seconds
+    - Not re-entrant: taking the same lock twice in one thread times out
     """
     lock_path = pathlib.Path(str(path) + ".lock")
     deadline  = time.monotonic() + timeout
-    acquired  = False
     wait      = _INITIAL_WAIT
 
-    while time.monotonic() < deadline:
-        try:
-            # O_EXCL create is atomic; only one process wins.
-            fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
-            acquired = True
-            break
-        except FileExistsError:
-            owner_pid = _read_lock_pid(lock_path)
-            if owner_pid is not None and not _is_pid_alive(owner_pid):
-                # Stale lock is safe to remove; racing processes retry via O_EXCL.
-                logger.warning(
-                    "portable_lock: removing stale lock %s (PID %d is dead)",
-                    lock_path, owner_pid,
-                )
-                try:
-                    lock_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
-            time.sleep(wait)
-            wait = min(wait * 2, _MAX_WAIT)
-
-    if not acquired:
-        raise TimeoutError(
-            f"portable_lock: could not acquire lock on {path} after {timeout}s. "
-            f"Check for stale lock file: {lock_path}"
-        )
-
+    # Opened for writing because NFS refuses an exclusive lock on a file opened read-only.
+    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o666)
     try:
-        yield
-    finally:
+        while not _try_lock(fd):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(
+                    f"portable_lock: could not acquire lock on {path} after {timeout}s. "
+                    f"Another process or thread is holding {lock_path}"
+                )
+            time.sleep(min(wait, remaining))
+            wait = min(wait * 2, _MAX_WAIT)
         try:
-            lock_path.unlink(missing_ok=True)
-        except OSError:
-            pass
+            yield
+        finally:
+            _unlock(fd)
+    finally:
+        os.close(fd)
